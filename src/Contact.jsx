@@ -13,7 +13,7 @@ function ContactForm() {
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    setErrors({ ...errors, [e.target.name]: "" });
+    setErrors({ ...errors, [e.target.name]: ""});
   };
 
   const validate = () => {
@@ -30,17 +30,47 @@ function ContactForm() {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+
+  async function handleSubmit(e) {
     e.preventDefault();
     const formErrors = validate();
     if (Object.keys(formErrors).length === 0) {
-      console.log("Form submitted:", formData);
-      setSubmitted(true);
-      setFormData({ name: "", email: "", subject: "", message: "" });
+      setLoading(true);
+      setApiError("");
+      setSuccessMsg("");
+      try {
+        const response = await fetch("http://127.0.0.1:8000/myPortfolio", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(formData),
+        });
+
+        const data = await response.json();
+        // console.log(data.message);
+
+        if (!response.ok) {
+          // handle backend validation errors
+          throw new Error(data.detail || "Message delivery failed. Please try again.");
+        }
+
+        setSubmitted(true);
+        setSuccessMsg("Message sent successfully!");
+        setFormData({ name: "", email: "", subject: "", message: "" });
+      } catch (err) {
+        setApiError(err.message);
+      } finally {
+        setLoading(false);
+      }
     } else {
       setErrors(formErrors);
     }
-  };
+  }
+
 
   return (
     <div id ="contact" className="max-w-md mx-auto mt-10 p-6 bg-white rounded-lg shadow-lg">
